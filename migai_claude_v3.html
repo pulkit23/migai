@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MIGAI — Migrations</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+ --bg:#F3F0E8;--surface:#FFFFFF;--surface2:#FAF8F3;--ink:#14161B;--mute:#6A6F7A;--line:#E4DFD3;
+ --brand:#4B3BFF;--brand2:#FF5C8A;--on-brand:#fff;
+ --need-bg:#FFEFCF;--need-fg:#7A4A00;--need:#F0A21A;
+ --ok-bg:#DDF3E4;--ok-fg:#14663A;--run-bg:#DCE8FF;--run-fg:#1B4FA8;--fail-bg:#FBE0DD;--fail-fg:#9B2A1F;
+ --hdr:rgba(243,240,232,.85);--shadow:0 1px 2px rgba(20,22,27,.05),0 8px 24px -12px rgba(20,22,27,.12);
+ --serif:"Instrument Serif",Georgia,"Times New Roman",serif;--sans:"Inter Tight",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+ color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+ --bg:#0C0E13;--surface:#151821;--surface2:#1A1E29;--ink:#ECEEF3;--mute:#98A0AE;--line:#262B37;
+ --brand:#8E80FF;--brand2:#FF7BA3;--on-brand:#0C0E13;
+ --need-bg:#3A2C0B;--need-fg:#FFD27A;--need:#F0A21A;
+ --ok-bg:#123424;--ok-fg:#7FE0A8;--run-bg:#14284A;--run-fg:#9CC0FF;--fail-bg:#44201C;--fail-fg:#FFA79C;
+ --hdr:rgba(12,14,19,.85);--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);color-scheme:dark}}
+:root[data-theme="dark"]{
+ --bg:#0C0E13;--surface:#151821;--surface2:#1A1E29;--ink:#ECEEF3;--mute:#98A0AE;--line:#262B37;
+ --brand:#8E80FF;--brand2:#FF7BA3;--on-brand:#0C0E13;
+ --need-bg:#3A2C0B;--need-fg:#FFD27A;--need:#F0A21A;
+ --ok-bg:#123424;--ok-fg:#7FE0A8;--run-bg:#14284A;--run-fg:#9CC0FF;--fail-bg:#44201C;--fail-fg:#FFA79C;
+ --hdr:rgba(12,14,19,.85);--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);color-scheme:dark}
+*{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+button,input,select{font-family:inherit;font-size:13px;color:inherit}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--hdr);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.06em}
+.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff;font-family:var(--serif);font-size:20px;letter-spacing:0;box-shadow:0 4px 14px -4px var(--brand)}
+.nav-r{display:flex;gap:8px;align-items:center}
+.iconbtn{border:1px solid var(--line);background:var(--surface);border-radius:10px;height:34px;min-width:34px;padding:0 10px;cursor:pointer}
+.iconbtn:hover{border-color:var(--mute)}
+.wrap{max-width:1240px;margin:0 auto;padding:24px 24px 64px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 14px;cursor:pointer;font-weight:500;transition:transform .12s,border-color .12s,background .12s}
+.btn:hover{border-color:var(--mute)} .btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--brand);color:var(--on-brand);border-color:transparent;box-shadow:0 6px 18px -8px var(--brand)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.soft{background:var(--need-bg);color:var(--need-fg);border-color:transparent}
+.btn.sm{padding:4px 11px;font-size:12px;border-radius:8px}
+.btn.lg{padding:11px 20px;font-size:14px;border-radius:12px}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.link{background:none;border:none;color:var(--mute);text-decoration:underline;cursor:pointer;padding:0}
+/* hero */
+.hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:22px;padding:32px;display:grid;grid-template-columns:1.35fr .85fr;gap:32px;
+ background:radial-gradient(900px 300px at 0% 0%,color-mix(in srgb,var(--brand) 16%,transparent),transparent 60%),radial-gradient(700px 300px at 100% 100%,color-mix(in srgb,var(--brand2) 14%,transparent),transparent 60%),var(--surface);box-shadow:var(--shadow)}
+.hero[hidden]{display:none}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(34px,5vw,56px);line-height:1.02;letter-spacing:-.01em;margin:10px 0 0}
+.hero h1 em{font-style:italic;background:linear-gradient(90deg,var(--brand),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{color:var(--mute);max-width:46ch;margin:14px 0 0;font-size:15px}
+.cta{display:flex;gap:12px;align-items:center;margin-top:22px;flex-wrap:wrap}
+.track{display:grid;grid-template-columns:repeat(4,1fr);margin-top:30px}
+.node{position:relative;padding-right:10px}
+.node .c{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:1.5px solid var(--brand);color:var(--brand);font-family:var(--mono);font-size:12px;position:relative;z-index:1}
+.node:not(:last-child)::after{content:"";position:absolute;left:36px;right:6px;top:14px;height:2px;background:repeating-linear-gradient(90deg,var(--brand) 0 6px,transparent 6px 12px);opacity:.55;animation:flow 1.2s linear infinite}
+.node span{display:block;margin-top:10px;font-size:12.5px;line-height:1.35;max-width:17ch}
+@keyframes flow{to{background-position-x:12px}}
+.why{background:color-mix(in srgb,var(--surface) 70%,transparent);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:14px;align-content:start;backdrop-filter:blur(6px)}
+.why .row{display:flex;gap:12px}
+.why .g{width:30px;height:30px;flex:0 0 30px;border-radius:9px;display:grid;place-items:center;font-size:14px;background:var(--surface2);border:1px solid var(--line);color:var(--brand)}
+.why b{display:block;font-weight:600;font-size:13px}
+.why small{color:var(--mute);font-size:12px;display:block;line-height:1.4}
+.hero-x{position:absolute;top:12px;right:14px;border:none;background:none;color:var(--mute);cursor:pointer;font-size:12px}
+/* table */
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:34px 0 12px}
+.sec-head h2{font-family:var(--serif);font-weight:400;font-size:30px;margin:0;line-height:1}
+.sec-head h2 small{font-family:var(--mono);font-size:12px;color:var(--mute);margin-left:8px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.search{position:relative}
+.search input{width:min(320px,70vw);padding:8px 12px 8px 32px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.search::before{content:"⌕";position:absolute;left:11px;top:6px;color:var(--mute);font-size:16px}
+select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:12.5px;display:flex;gap:6px;align-items:center}
+.seg button b{font-family:var(--mono);font-weight:500;color:var(--mute);font-size:11px}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)} .seg button.on b{color:inherit;opacity:.7}
+.seg button.need:not(.on){border-color:var(--need);color:var(--need-fg);background:var(--need-bg)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0 6px;min-width:900px}
+th{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:500;text-align:left;padding:4px 14px}
+td{background:var(--surface);padding:12px 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+td:first-child{border-left:1px solid var(--line);border-radius:12px 0 0 12px}
+td:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0}
+tbody tr{cursor:pointer;transition:transform .12s}
+tbody tr:hover td{background:var(--surface2)} tbody tr:hover{transform:translateY(-1px)}
+tr.needs td:first-child{box-shadow:inset 3px 0 0 var(--need)}
+.id{font-family:var(--mono);font-weight:500;font-size:12.5px}
+.dim{color:var(--mute)} .mono{font-family:var(--mono);font-size:12px}
+.wait{display:block;font-size:11px;color:var(--need-fg);font-weight:500}
+.src{display:flex;align-items:center;gap:9px}
+.mg{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-family:var(--mono);font-size:10.5px;font-weight:500;background:var(--surface2);border:1px solid var(--line)}
+.mg.i{color:#E8590C}.mg.a{color:#1C7ED6}.mg.z{color:#0C8599}
+.env{font-size:11px;color:var(--mute);display:block}
+.pill{display:inline-flex;gap:7px;align-items:center;padding:3px 11px 3px 9px;border-radius:999px;font-size:12px;font-weight:500}
+.pill i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.need{background:var(--need-bg);color:var(--need-fg)} .pill.need i{animation:pulse 1.6s ease-out infinite}
+.pill.ok{background:var(--ok-bg);color:var(--ok-fg)} .pill.run{background:var(--run-bg);color:var(--run-fg)} .pill.fail{background:var(--fail-bg);color:var(--fail-fg)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--need) 60%,transparent)}100%{box-shadow:0 0 0 8px transparent}}
+.acts{display:flex;gap:6px;justify-content:flex-end}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--mute);font-size:12.5px}
+/* metrics */
+.metrics{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:14px;margin-top:28px}
+.m{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow)}
+.m .l{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.m .n{font-family:var(--serif);font-size:42px;line-height:1.05;margin-top:6px}
+.m .s{font-size:12px;color:var(--mute);margin-top:4px}
+.sbar{display:flex;height:8px;border-radius:99px;overflow:hidden;margin-top:12px;gap:2px}
+.sbar span{display:block;height:100%}
+/* drawer */
+.ov{position:fixed;inset:0;background:rgba(10,12,18,.5);backdrop-filter:blur(3px);z-index:40;display:none}
+.ov.open{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--surface);border-left:1px solid var(--line);z-index:41;padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;gap:16px;overflow:auto}
+.drawer.open{display:flex;animation:slide .22s ease-out}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+.dh{display:flex;justify-content:space-between;align-items:flex-start}
+.dh h3{font-family:var(--serif);font-weight:400;font-size:30px;margin:4px 0 0;line-height:1.05}
+.dsteps{display:flex;gap:6px}
+.dsteps i{height:4px;flex:1;border-radius:9px;background:var(--line)} .dsteps i.on{background:var(--brand)}
+.sc{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;display:flex;gap:14px;align-items:center;background:var(--surface);text-align:left;width:100%}
+.sc:hover{border-color:var(--mute)} .sc.sel{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--surface))}
+.sc .mg{width:38px;height:38px;font-size:13px}
+.sc b{display:block} .sc small{color:var(--mute);font-size:12px}
+.df{margin-top:auto;display:flex;justify-content:space-between;gap:10px;padding-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:12.5px;display:none;z-index:60}
+/* wizard */
+.whead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:20px}
+.whead h1{font-family:var(--serif);font-weight:400;font-size:42px;margin:6px 0 0;line-height:1}
+.draft{font-family:var(--mono);font-size:11px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.draft i{width:7px;height:7px;border-radius:50%;background:var(--ok-fg)}
+.wsteps{list-style:none;display:flex;margin:0 0 22px;padding:0}
+.wsteps li{flex:1;position:relative}
+.wsteps li:not(:last-child)::after{content:"";position:absolute;left:44px;right:8px;top:15px;height:2px;background:var(--line)}
+.wsteps li.done:not(:last-child)::after{background:var(--brand)}
+.wsteps button,.wsteps li>div{display:flex;align-items:center;gap:10px;background:none;border:none;padding:0;color:var(--mute);text-align:left}
+.wsteps button{cursor:pointer}
+.wsteps .c{width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);background:var(--surface);font-family:var(--mono);font-size:12px;position:relative;z-index:1}
+.wsteps li.cur .c{background:var(--brand);color:var(--on-brand);border-color:var(--brand);box-shadow:0 0 0 5px color-mix(in srgb,var(--brand) 18%,transparent)}
+.wsteps li.done .c{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.wsteps .t{font-size:13px;background:var(--bg);padding-right:8px;position:relative;z-index:1}
+.wsteps li.cur .t,.wsteps li.done .t{color:var(--ink);font-weight:500}
+.wgrid{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start}
+.wcard{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:var(--shadow)}
+.wcard h2{font-family:var(--serif);font-weight:400;font-size:32px;margin:6px 0 0;line-height:1.05}
+.sub{color:var(--mute);margin:8px 0 0;font-size:13.5px;max-width:60ch}
+.wside{position:sticky;top:calc(76px + env(safe-area-inset-top,0px));background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:18px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;margin:12px 0 0;font-size:13px}
+.kv dt{color:var(--mute)} .kv dd{margin:0;word-break:break-word}
+.tip{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:12px;color:var(--mute)}
+.callout{margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:12px;background:var(--surface2);font-size:13px}
+.callout b{display:block;margin-bottom:4px} .callout ol{margin:4px 0 0;padding-left:18px} .callout small{display:block;margin-top:8px;color:var(--mute)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fld{display:flex;flex-direction:column;gap:6px} .fld.wide{grid-column:1/-1}
+.fld label{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.fld label em{color:var(--fail-fg);font-style:normal;margin-left:3px}
+.fld input,.fld select,.fld textarea{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:14px;width:100%}
+.fld textarea{resize:vertical}
+.fld .bad{border-color:var(--fail-fg);box-shadow:0 0 0 3px color-mix(in srgb,var(--fail-fg) 15%,transparent)}
+.fld small{font-size:11.5px;color:var(--mute)} .errm{color:var(--fail-fg)!important}
+.ro{padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:var(--surface2);font-family:var(--mono);font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.ro small{font-family:var(--sans)}
+.divl{margin:26px 0 12px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:10px}
+.divl::after{content:"";height:1px;background:var(--line);flex:1}
+.wfoot{display:flex;justify-content:space-between;gap:10px;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+.drop{margin-top:18px;border:1.5px dashed var(--mute);border-radius:16px;padding:34px 20px;text-align:center;cursor:pointer;display:grid;gap:4px;justify-items:center;background:var(--surface2);transition:.15s}
+.drop:hover,.drop.over{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--surface))}
+.drop .dz-i{font-size:26px;color:var(--brand)} .drop span{color:var(--mute);font-size:13px}
+.samp{margin-top:8px;font-size:12px}
+.flist{display:grid;gap:8px;margin-top:18px}
+.file{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface)}
+.file.bad{border-color:color-mix(in srgb,var(--fail-fg) 50%,var(--line))}
+.file .fi{color:var(--mute);font-size:18px} .file .fm{flex:1;min-width:0}
+.file .fm b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis} .file small{display:block;color:var(--mute);font-size:11.5px}
+.rv{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:16px} .rvh{display:flex;justify-content:space-between}
+.wdone{text-align:center;max-width:620px;margin:20px auto;padding:20px 10px}
+.wdone h1{font-family:var(--serif);font-weight:400;font-size:44px;margin:8px 0 14px;line-height:1.05}
+.ck{width:64px;height:64px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;font-size:30px;background:var(--ok-bg);color:var(--ok-fg);animation:pop .4s ease-out}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.idchip{display:inline-block;font-family:var(--mono);font-size:18px;padding:8px 18px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.wdone .sub{margin:14px auto 0}
+.next{list-style:none;padding:0;margin:26px auto;max-width:380px;text-align:left;display:grid;gap:14px}
+.next li{display:flex;gap:12px} .next i{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);margin-top:5px;flex:0 0 12px}
+.next li.cur i{border-color:var(--brand);background:var(--brand);animation:pulse 1.6s ease-out infinite}
+.next b{display:block;font-weight:500} .next small{color:var(--mute)}
+tr.hl td{animation:hl 2.6s ease-out}
+@keyframes hl{from{background:color-mix(in srgb,var(--brand) 22%,var(--surface))}}
+@media (max-width:860px){.wgrid{grid-template-columns:1fr}.wside{position:static}.form{grid-template-columns:1fr}.wsteps .t{display:none}.wsteps li.cur .t{display:inline}.wcard{padding:20px}}
+@media (max-width:860px){.hero{grid-template-columns:1fr;padding:24px}.metrics{grid-template-columns:1fr 1fr}.track{grid-template-columns:1fr 1fr;row-gap:20px}.node:nth-child(2)::after{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="nav"><div class="nav-in">
+  <div class="brand"><span class="logo">M</span>MIGAI</div>
+  <div class="nav-r"><button class="iconbtn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">◐</button><button class="btn primary" onclick="startWizard()">+ New Migration Job</button></div>
+</div></header>
+
+<main class="wrap" id="viewList">
+  <section class="hero" id="hero">
+    <button class="hero-x" onclick="hideHero()">Hide intro ×</button>
+    <div>
+      <div class="eyebrow">ETL modernization</div>
+      <h1>Modernize ETL workflows with <em>MIGAI</em></h1>
+      <p class="lead">Upload a legacy export, review what MIGAI recommends, and download migration-ready code, with you in control at every step.</p>
+      <div class="track">
+        <div class="node"><div class="c">1</div><span>Upload your legacy ETL export</span></div>
+        <div class="node"><div class="c">2</div><span>MIGAI assesses it and recommends the target platform</span></div>
+        <div class="node"><div class="c">3</div><span>Review the recommendation and approve it</span></div>
+        <div class="node"><div class="c">4</div><span>Download the migration-ready code</span></div>
+      </div>
+      <div class="cta"><button class="btn primary lg" onclick="startWizard()">Start a migration</button><button class="link" onclick="toast('Opens the How it works guide')">How it works</button></div>
+    </div>
+    <aside class="why" aria-label="Why MIGAI">
+      <div class="eyebrow">Why MIGAI</div>
+      <div class="row"><span class="g">◇</span><div><b>Accelerate assessment</b><small>Reduce manual effort with AI-powered analysis.</small></div></div>
+      <div class="row"><span class="g">⬡</span><div><b>Platform agnostic</b><small>Support for Databricks and Microsoft Fabric targets.</small></div></div>
+      <div class="row"><span class="g">◉</span><div><b>You stay in control</b><small>Review, refine and approve before anything is generated.</small></div></div>
+      <div class="row"><span class="g">≋</span><div><b>Consistent and repeatable</b><small>Rules first, AI only when needed, with validated output.</small></div></div>
+    </aside>
+  </section>
+  <div id="showHero" hidden><button class="link" onclick="showHero()">Show intro</button></div>
+
+  <div class="sec-head">
+    <h2>Migrations <small id="count"></small></h2>
+    <div class="tools">
+      <div class="search"><input id="q" type="text" placeholder="Search ID, LOB, SWC or SWCI" aria-label="Search migrations"></div>
+      <select id="plat" aria-label="Source platform"><option value="All">All source platforms</option><option>Informatica</option><option>Alteryx</option><option>Azure Data Factory</option></select>
+    </div>
+  </div>
+  <div class="seg" id="seg"></div>
+  <div class="tw"><table><thead><tr><th>Migration</th><th>LOB</th><th>SWC</th><th>SWCI</th><th>Created</th><th>Source</th><th>Stage</th><th style="text-align:right">LLM tokens</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+  <div class="pager"><span id="info"></span><span><button class="btn sm" id="prev">Prev</button> <span id="pg" style="margin:0 8px"></span> <button class="btn sm" id="next">Next</button></span></div>
+
+  <section class="metrics" id="metrics" aria-label="Summary"></section>
+</main>
+<main class="wrap" id="viewWizard" hidden></main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const TODAY=new Date("2026-10-22T12:00");
+const D=(m,d,t)=>new Date("2026-"+m+"-"+d+"T"+t);
+const R=(lob,swc,swci,dt,plat,env,stage,tok)=>({lob,swc,swci,dt,plat,env,stage,tok});
+const rows=[
+ R("TS","AA44694","AT39714",D("10","09","06:26"),"Informatica","DEV","Artifacts Generated",214233),
+ R("TS","AA44694","AT39714",D("10","09","07:53"),"Informatica","DEV","Input needed",0),
+ R("TS","AA44694","AT39714",D("10","12","06:54"),"Informatica","DEV","Input needed",0),
+ R("TS","AA44694","AT39714",D("10","12","07:01"),"Informatica","DEV","Artifacts Generated",52215),
+ R("TS","AA44694","AT39714",D("10","12","12:47"),"Informatica","DEV","Artifacts Generated",78954),
+ R("TS","AA44694","AT39714",D("10","13","12:46"),"Informatica","DEV","Artifacts Generated",52936),
+ R("TS","AA44694","AT39714",D("10","13","13:12"),"Informatica","DEV","Artifacts Generated",41693),
+ R("IB","AT53236","AT56236",D("10","14","08:13"),"Informatica","UAT","Artifacts Generated",223829),
+ R("IB","AT53236","AT53236",D("10","14","08:37"),"Informatica","UAT","Input needed",0),
+ R("IB","AA5326","AT53236",D("10","14","10:09"),"Informatica","UAT","Artifacts Generated",64967),
+ R("TS","AA44694","AT39714",D("10","15","09:10"),"Informatica","DEV","Artifacts Generated",96211),
+ R("IB","AT53236","AT53236",D("10","15","11:32"),"Informatica","UAT","Input needed",0),
+ R("CB","AB77120","AT61002",D("10","16","07:45"),"Alteryx","DEV","Artifacts Generated",58340),
+ R("CB","AB77120","AT61002",D("10","16","14:20"),"Alteryx","DEV","Artifacts Generated",71204),
+ R("TS","AA44694","AT39714",D("10","19","08:05"),"Informatica","PROD","Artifacts Generated",143800),
+ R("IB","AT53236","AT56236",D("10","19","10:40"),"Azure Data Factory","UAT","Input needed",0),
+ R("CB","AB77120","AT61002",D("10","20","09:15"),"Alteryx","UAT","Failed",12400),
+ R("TS","AA51877","AT42210",D("10","20","13:30"),"Azure Data Factory","DEV","Artifacts Generated",279040),
+ R("IB","AT53236","AT53236",D("10","21","08:50"),"Informatica","UAT","Input needed",0),
+ R("TS","AA44694","AT39714",D("10","21","15:05"),"Informatica","DEV","Artifacts Generated",88000),
+ R("CB","AB77120","AT61002",D("10","22","06:40"),"Alteryx","DEV","Assessing",3100),
+ R("TS","AA51877","AT42210",D("10","22","08:10"),"Azure Data Factory","DEV","Recommending",18600),
+ R("IB","AT53236","AT56236",D("10","22","09:25"),"Informatica","UAT","Migrating",31500)
+].map((r,i)=>({...r,id:"MIG-"+String(i+1).padStart(6,"0")}));
+const RUN=["Assessing","Recommending","Migrating"];
+const GROUPS={"Needs input":r=>r.stage==="Input needed","Running":r=>RUN.includes(r.stage),"Completed":r=>r.stage==="Artifacts Generated","Failed":r=>r.stage==="Failed"};
+const PILL={"Input needed":"need","Artifacts Generated":"ok","Failed":"fail","Assessing":"run","Recommending":"run","Migrating":"run"};
+const MG={"Informatica":["In","i"],"Alteryx":["Ax","a"],"Azure Data Factory":["Az","z"]};
+let S={g:"All",q:"",plat:"All",page:1};
+const $=id=>document.getElementById(id), num=n=>n.toLocaleString("en-US");
+const fmt=d=>d.toLocaleDateString("en-GB",{day:"2-digit",month:"short"})+", "+d.toTimeString().slice(0,5);
+const wait=d=>{const n=Math.floor((TODAY-d)/864e5);return n<1?"waiting less than 1d":"waiting "+n+"d"};
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(window._t);window._t=setTimeout(()=>e.style.display="none",1800)}
+function list(){
+  const r=rows.filter(x=>(S.g==="All"||GROUPS[S.g](x))&&(S.plat==="All"||x.plat===S.plat)&&(!S.q||[x.id,x.lob,x.swc,x.swci].join(" ").toLowerCase().includes(S.q.toLowerCase())));
+  return r.sort((a,b)=>(b.stage==="Input needed")-(a.stage==="Input needed")||(a.stage==="Input needed"?a.dt-b.dt:b.dt-a.dt));
+}
+function acts(r){
+  const b=(l,c)=>`<button class="btn sm ${c||''}" onclick="event.stopPropagation();toast('${l} for ${r.id}')">${l}</button>`;
+  return r.stage==="Input needed"?b("Provide input","soft")+b("View"):r.stage==="Artifacts Generated"?b("Download","primary")+b("View"):b("View");
+}
+function renderTable(){
+  const f=list(),pages=Math.max(1,Math.ceil(f.length/10)),pg=Math.min(S.page,pages),s=f.slice((pg-1)*10,pg*10);
+  $("tb").innerHTML=s.map(r=>{const m=MG[r.plat];return `<tr class="${r.stage==='Input needed'?'needs':''} ${S.hl===r.id?'hl':''}" onclick="toast('Opens ${r.id}')">
+   <td><span class="id">${r.id}</span></td><td>${r.lob}</td><td class="mono">${r.swc}</td><td class="mono">${r.swci}</td>
+   <td>${fmt(r.dt)}${r.stage==='Input needed'?`<span class="wait">${wait(r.dt)}</span>`:''}</td>
+   <td><div class="src"><span class="mg ${m[1]}">${m[0]}</span><span>${r.plat}<span class="env">${r.env}</span></span></div></td>
+   <td><span class="pill ${PILL[r.stage]}"><i></i>${r.stage}</span></td><td class="mono dim" style="text-align:right">${num(r.tok)}</td><td><div class="acts">${acts(r)}</div></td></tr>`}).join("")||`<tr><td colspan="9" class="dim">No migrations match these filters.</td></tr>`;
+  $("info").textContent="Showing "+(f.length?(pg-1)*10+1:0)+"-"+Math.min(pg*10,f.length)+" of "+f.length;
+  $("pg").textContent="Page "+pg+" of "+pages; $("prev").disabled=pg<=1; $("next").disabled=pg>=pages; S.page=pg;
+  $("count").textContent=rows.length+" total";
+}
+function renderSeg(){
+  const all=[["All","All",rows.length],...Object.keys(GROUPS).map(g=>[g,g,rows.filter(GROUPS[g]).length])];
+  $("seg").innerHTML=all.map(([g,l,n])=>`<button class="${S.g===g?'on':''} ${g==='Needs input'?'need':''}" onclick="S.g='${g}';S.page=1;renderSeg();renderTable()">${l}<b>${n}</b></button>`).join("");
+}
+function renderMetrics(){
+  const t=rows.length,c=rows.filter(GROUPS.Completed).length,need=rows.filter(GROUPS["Needs input"]).length,run=rows.filter(GROUPS.Running).length,fail=rows.filter(GROUPS.Failed).length,tok=rows.reduce((a,r)=>a+r.tok,0);
+  const seg=(n,col)=>`<span style="width:${n/t*100}%;background:${col}"></span>`;
+  $("metrics").innerHTML=`
+   <div class="m"><div class="l">Total migrations</div><div class="n">${t}</div><div class="s">${c} completed · ${need+run} active · ${fail} failed</div>
+     <div class="sbar" aria-hidden="true">${seg(c,"var(--ok-fg)")}${seg(need,"var(--need)")}${seg(run,"var(--run-fg)")}${seg(fail,"var(--fail-fg)")}</div></div>
+   <div class="m"><div class="l">Completed</div><div class="n">${c}</div><div class="s">artifacts generated</div></div>
+   <div class="m"><div class="l">In progress</div><div class="n">${need+run}</div><div class="s">${need} need your input</div></div>
+   <div class="m"><div class="l">LLM tokens used</div><div class="n">${num(tok)}</div><div class="s">across all migrations</div></div>`;
+}
+$("q").oninput=e=>{S.q=e.target.value;S.page=1;renderTable()};
+$("plat").onchange=e=>{S.plat=e.target.value;S.page=1;renderTable()};
+$("prev").onclick=()=>{S.page--;renderTable()}; $("next").onclick=()=>{S.page++;renderTable()};
+function hideHero(){$("hero").hidden=true;$("showHero").hidden=false}
+function showHero(){$("hero").hidden=false;$("showHero").hidden=true}
+/* ---------- New migration wizard ---------- */
+const NOW=new Date(TODAY.getTime());
+const SRCD={
+ "Informatica":{mg:"In",c:"i",desc:"PowerCenter and IICS workflows exported as XML",acc:[".xml"],
+  fields:[["repository","Repository name","INFA_REPO_PROD"],["folder","Folder name","FIN/Batch"]],
+  how:["In Repository Manager, select the workflows or mappings to migrate.","Export them as XML. One file or many is fine.","Keep the repository and folder names handy for the next step."],
+  sample:["customer_etl.xml","finance_workflow.xml","broken_workflow.xml"]},
+ "Alteryx":{mg:"Ax",c:"a",desc:"Workflows and analytic apps (.yxmd, .yxzp)",acc:[".yxmd",".yxzp"],
+  fields:[["gallery","Gallery or server name","gallery.corp.local"],["wtype","Workflow type","Analytic app"]],
+  how:["Save each workflow as .yxmd, or package it with its assets as .yxzp.","Include any macros the workflows depend on.","Keep your gallery or server name handy for the next step."],
+  sample:["customer_flow.yxmd","finance_flow.yxmd","broken_flow.yxmd"]},
+ "Azure Data Factory":{mg:"Az",c:"z",desc:"Pipelines exported as ARM template JSON",acc:[".json"],
+  fields:[["factory","Data factory name","adf-finance-prod"],["rg","Resource group","rg-finance"],["sub","Subscription","Finance-Prod-Sub"]],
+  how:["In your data factory, export the ARM template (pipelines, datasets, linked services).","Upload the .json file as it is.","Keep the factory, resource group and subscription names handy."],
+  sample:["pipeline_export.json","datasets_export.json","broken_template.json"]}
+};
+const STEPS=["Source","Details","Upload","Review and submit"];
+const TIPS=["MIGAI works with Informatica, Alteryx and Azure Data Factory. It recommends the target platform after assessment.","Use the same SWC and SWCI codes you see on the migrations list.","Valid files move forward even if another file needs fixing.","Nothing is migrated until you review and approve the recommendation."];
+let W=null;
+const newW=()=>({step:1,src:null,lob:"",swc:"",swci:"",env:"DEV",target:"Let MIGAI recommend",notes:"",f:{},files:[],err:{},id:"MIG-"+String(rows.length+1).padStart(6,"0"),busy:false,done:false});
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fsize=b=>b>=1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
+function startWizard(){W=newW();$("viewList").hidden=true;$("viewWizard").hidden=false;window.scrollTo(0,0);renderW()}
+function exitWizard(hl){$("viewWizard").hidden=true;$("viewList").hidden=false;S.hl=hl||null;if(hl){S.g="All";S.plat="All";S.q="";$("q").value="";$("plat").value="All";S.page=1}renderSeg();renderTable();renderMetrics();window.scrollTo(0,0)}
+function goStep(n){if(n<W.step){W.step=n;renderW()}}
+function pickSrc(k){if(W.src!==k){W.src=k;W.f={};W.files=[];W.err={}}renderW()}
+function setv(k,v,f){if(f)W.f[k]=v;else W[k]=v;if(W.err[k]){delete W.err[k];const x=$("f_"+k);if(x)x.classList.remove("bad");const m=$("e_"+k);if(m)m.remove()}const sd=$("wside");if(sd)sd.outerHTML=sideHtml()}
+function renderW(){
+  const el=$("viewWizard");
+  if(W.done){el.innerHTML=doneHtml();return}
+  el.innerHTML=`<div class="whead"><div><button class="link" onclick="exitWizard()">← Back to migrations</button><h1>New migration job</h1></div><span class="draft"><i></i>Draft autosaved</span></div>
+  <ol class="wsteps">${STEPS.map((l,i)=>{const n=i+1,st=n<W.step?"done":n===W.step?"cur":"";const c=`<span class="c">${n<W.step?"✓":n}</span><span class="t">${l}</span>`;return `<li class="${st}">${n<W.step?`<button onclick="goStep(${n})" aria-label="Go back to ${l}">${c}</button>`:`<div>${c}</div>`}</li>`}).join("")}</ol>
+  <div class="wgrid"><div class="wcard">${[s1,s2,s3,s4][W.step-1]()}</div>${sideHtml()}</div>`;
+}
+const foot=(back,label,go,dis)=>`<div class="wfoot">${back?`<button class="btn" onclick="${back}">Back</button>`:`<button class="btn" onclick="exitWizard()">Cancel</button>`}<button class="btn primary lg" ${dis?"disabled":""} onclick="${go}">${label}</button></div>`;
+function sideHtml(){
+  const v=x=>x?esc(x):'<span class="dim">—</span>',ok=W.files.filter(f=>f.st==="ok").length;
+  return `<aside class="wside" id="wside"><div class="eyebrow">Your job</div><dl class="kv"><dt>Migration ID</dt><dd class="mono">${W.id}</dd><dt>Source</dt><dd>${v(W.src)}</dd><dt>LOB</dt><dd>${v(W.lob)}</dd><dt>Environment</dt><dd>${W.src?W.env:v("")}</dd><dt>SWC / SWCI</dt><dd class="mono">${W.swc||W.swci?esc(W.swc||"—")+" / "+esc(W.swci||"—"):v("")}</dd><dt>Files</dt><dd>${ok?ok+" valid":v("")}</dd></dl><div class="tip">${TIPS[W.step-1]}</div></aside>`;
+}
+function s1(){
+  return `<div class="eyebrow">Step 1 of 4</div><h2>Where are you migrating from?</h2><p class="sub">Pick the platform your artifacts come from.</p>
+  <div style="display:grid;gap:10px;margin-top:18px">${Object.keys(SRCD).map(k=>{const d=SRCD[k];return `<button class="sc ${W.src===k?"sel":""}" onclick="pickSrc('${k}')"><span class="mg ${d.c}">${d.mg}</span><span><b>${k}</b><small>${d.desc}</small></span></button>`}).join("")}</div>
+  ${W.src?`<div class="callout"><b>How to export from ${W.src}</b><ol>${SRCD[W.src].how.map(x=>`<li>${x}</li>`).join("")}</ol></div>`:""}
+  ${foot(null,"Continue","next()",!W.src)}`;
+}
+function F(k,label,type,o){
+  o=o||{};const e=W.err[k],id="f_"+k,val=o.f?(W.f[k]||""):W[k],fl=o.f?"true":"false";let ctl;
+  if(type==="select")ctl=`<select id="${id}" class="${e?"bad":""}" onchange="setv('${k}',this.value,${fl})">${o.opts.map(x=>`<option value="${esc(x[0])}" ${val===x[0]?"selected":""}>${esc(x[1])}</option>`).join("")}</select>`;
+  else if(type==="area")ctl=`<textarea id="${id}" rows="3" placeholder="${esc(o.ph||"")}" oninput="setv('${k}',this.value,false)">${esc(val)}</textarea>`;
+  else ctl=`<input id="${id}" class="${e?"bad":""}" value="${esc(val)}" placeholder="${esc(o.ph||"")}" oninput="setv('${k}',this.value,${fl})" autocomplete="off">`;
+  return `<div class="fld ${o.wide?"wide":""}"><label for="${id}">${label}${o.req?"<em>*</em>":""}</label>${ctl}${o.hint?`<small>${o.hint}</small>`:""}${e?`<small class="errm" id="e_${k}">${e}</small>`:""}</div>`;
+}
+function s2(){
+  const d=SRCD[W.src];
+  return `<div class="eyebrow">Step 2 of 4</div><h2>Job details</h2><p class="sub">Tell us what you are migrating. Fields marked * are required.</p>
+  <div class="form" style="margin-top:18px">
+   <div class="fld"><label>Migration ID</label><div class="ro">${W.id}<small>auto-generated</small></div></div>
+   <div class="fld"><label>Created (UTC)</label><div class="ro">${fmt(NOW)}<small>auto</small></div></div>
+   ${F("lob","LOB / Business domain","select",{req:1,opts:[["","Select…"],["TS","TS"],["IB","IB"],["CB","CB"],["Other","Other"]]})}
+   ${F("env","Source environment","select",{req:1,opts:[["DEV","DEV"],["UAT","UAT"],["PROD","PROD"]]})}
+   ${F("swc","SWC","text",{req:1,ph:"AA44694"})}
+   ${F("swci","SWCI","text",{req:1,ph:"AT39714"})}
+  </div>
+  <div class="divl">${W.src} details</div>
+  <div class="form">${d.fields.map(x=>F(x[0],x[1],"text",{req:1,ph:x[2],f:1})).join("")}</div>
+  <div class="divl">Optional</div>
+  <div class="form">${F("target","Target preference","select",{opts:[["Let MIGAI recommend","Let MIGAI recommend"],["Databricks","Databricks"],["Microsoft Fabric","Microsoft Fabric"]],hint:"MIGAI still assesses first, then recommends."})}
+   ${F("notes","Notes","area",{ph:"Anything the reviewer should know",wide:1})}</div>
+  ${foot("W.step=1;renderW()","Continue to upload","next()")}`;
+}
+function s3(){
+  const d=SRCD[W.src],ok=W.files.filter(f=>f.st==="ok").length,bad=W.files.filter(f=>f.st==="bad").length,chk=W.files.some(f=>f.st==="chk");
+  return `<div class="eyebrow">Step 3 of 4</div><h2>Upload your ${W.src} files</h2><p class="sub">Accepted: ${d.acc.join(", ")} · up to 50 MB per file.</p>
+  <div class="drop" tabindex="0" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');addFiles(event.dataTransfer.files)" onclick="$('pick').click()" onkeydown="if(event.key==='Enter')$('pick').click()"><div class="dz-i">⇪</div><b>Drag and drop files here</b><span>or <u>browse files</u></span></div>
+  <input id="pick" type="file" multiple hidden accept="${d.acc.join(",")}" onchange="addFiles(this.files);this.value=''">
+  <div class="samp"><button class="link" onclick="useSamples()">No files handy? Use sample files</button></div>
+  ${W.files.length?`<div class="flist">${W.files.map((f,i)=>`<div class="file ${f.st}"><span class="fi">▤</span><div class="fm"><b>${esc(f.name)}</b><small>${f.size}</small>${f.msg?`<small class="errm">${f.msg}</small>`:""}</div><span class="pill ${f.st==="ok"?"ok":f.st==="chk"?"run":"fail"}"><i></i>${f.st==="ok"?"Valid":f.st==="chk"?"Checking":"Needs attention"}</span><button class="btn sm" onclick="rmFile(${i})">Remove</button></div>`).join("")}</div>
+  <p class="sub">${ok} valid file${ok===1?"":"s"} accepted${bad?`, ${bad} need${bad===1?"s":""} correction. Fix and re-upload ${bad===1?"it":"them"}, or remove ${bad===1?"it":"them"}. Valid files are not affected.`:"."}</p>`:""}
+  ${foot("W.step=2;renderW()",chk?"Checking files…":"Continue to review","next()",ok===0||chk)}`;
+}
+function addFiles(list){
+  const d=SRCD[W.src];
+  [...list].forEach(file=>{
+    const f={name:file.name,size:fsize(file.size),st:"chk",msg:""},ext=(file.name.match(/\.[^.]+$/)||[""])[0].toLowerCase();
+    W.files=W.files.filter(x=>x.name!==f.name);W.files.push(f);
+    if(!d.acc.includes(ext)){f.st="bad";f.msg="Unsupported file type. Expected "+d.acc.join(" or ")+".";return}
+    if(file.size>50*1048576){f.st="bad";f.msg="File is larger than 50 MB.";return}
+    if(ext===".yxzp"){f.st="ok";return}
+    file.text().then(t=>{try{if(ext===".json")JSON.parse(t);else if(new DOMParser().parseFromString(t,"application/xml").getElementsByTagName("parsererror").length)throw new Error("xml");f.st="ok"}catch(e){f.st="bad";f.msg=(ext===".json"?"Invalid JSON":"Invalid XML")+". Please modify the file and upload it again."}if(W&&W.step===3&&!W.done)renderW()}).catch(()=>{f.st="bad";f.msg="Could not read the file.";if(W&&W.step===3)renderW()});
+  });
+  renderW();
+}
+function useSamples(){const n=SRCD[W.src].sample;W.files=[{name:n[0],size:"2.4 MB",st:"ok",msg:""},{name:n[1],size:"1.8 MB",st:"ok",msg:""},{name:n[2],size:"800 KB",st:"bad",msg:"Invalid "+(n[2].endsWith(".json")?"JSON":"XML")+". Please modify the file and upload it again."}];renderW()}
+function rmFile(i){W.files.splice(i,1);renderW()}
+function next(){
+  if(W.step===2){
+    const err={};["lob","swc","swci"].forEach(k=>{if(!String(W[k]).trim())err[k]="Required"});
+    SRCD[W.src].fields.forEach(x=>{if(!String(W.f[x[0]]||"").trim())err[x[0]]="Required"});
+    W.err=err;
+    if(Object.keys(err).length){renderW();const e=$("f_"+Object.keys(err)[0]);if(e)e.focus();return}
+  }
+  W.step++;window.scrollTo(0,0);renderW();
+}
+function s4(){
+  const d=SRCD[W.src],ok=W.files.filter(f=>f.st==="ok"),bad=W.files.filter(f=>f.st==="bad");
+  const row=(a,b)=>`<dt>${a}</dt><dd>${b}</dd>`;
+  return `<div class="eyebrow">Step 4 of 4</div><h2>Review and submit</h2><p class="sub">Check everything below. After you submit, MIGAI starts assessing straight away.</p>
+  <div class="rv"><div class="rvh"><b>Job details</b><button class="link" onclick="goStep(2)">Edit</button></div><dl class="kv">
+   ${row("Migration ID",`<span class="mono">${W.id}</span>`)}${row("Source",W.src)}${row("LOB",esc(W.lob))}${row("Environment",W.env)}${row("SWC / SWCI",`<span class="mono">${esc(W.swc.trim())} / ${esc(W.swci.trim())}</span>`)}
+   ${d.fields.map(x=>row(x[1],esc(W.f[x[0]].trim()))).join("")}${row("Target preference",esc(W.target))}${W.notes.trim()?row("Notes",esc(W.notes)):""}</dl></div>
+  <div class="rv"><div class="rvh"><b>Files (${ok.length} will be processed)</b><button class="link" onclick="goStep(3)">Edit</button></div>
+   <div class="flist">${ok.map(f=>`<div class="file"><span class="fi">▤</span><div class="fm"><b>${esc(f.name)}</b><small>${f.size}</small></div><span class="pill ok"><i></i>Valid</span></div>`).join("")}
+   ${bad.map(f=>`<div class="file bad"><span class="fi">▤</span><div class="fm"><b>${esc(f.name)}</b><small class="errm">Will be skipped. ${f.msg}</small></div><span class="pill fail"><i></i>Needs attention</span></div>`).join("")}</div></div>
+  <div class="callout"><b>What happens next</b><ol><li>MIGAI assesses ${ok.length} file${ok.length===1?"":"s"} and recommends a target platform.</li><li>If it needs anything from you, the job shows Input needed on the migrations list.</li><li>You review and approve, then download the migration-ready code.</li></ol><small>The job is saved under its ID, so you can close this page and come back any time.</small></div>
+  ${foot("W.step=3;renderW()",W.busy?"Submitting…":"Submit migration job","submit()",W.busy)}`;
+}
+function submit(){
+  if(W.busy)return;W.busy=true;renderW();
+  setTimeout(()=>{rows.push({id:W.id,lob:W.lob,swc:W.swc.trim(),swci:W.swci.trim(),dt:new Date(NOW),plat:W.src,env:W.env,stage:"Assessing",tok:0});W.busy=false;W.done=true;renderW();window.scrollTo(0,0)},1100);
+}
+function doneHtml(){
+  const n=W.files.filter(f=>f.st==="ok").length;
+  return `<div class="wdone"><div class="ck">✓</div><div class="eyebrow">Submitted</div><h1>Migration job submitted</h1><div class="idchip">${W.id}</div>
+  <p class="sub">MIGAI has started assessing ${n} file${n===1?"":"s"} from ${W.src}. You can close this page: the job is saved and keeps running. If MIGAI needs anything from you, it will show as Input needed.</p>
+  <ol class="next"><li class="cur"><i></i><div><b>Assessment</b><small>Running now</small></div></li><li><i></i><div><b>Recommendation</b><small>MIGAI proposes the target platform</small></div></li><li><i></i><div><b>Your review</b><small>You approve or request changes</small></div></li><li><i></i><div><b>Download</b><small>Migration-ready code</small></div></li></ol>
+  <div class="cta" style="justify-content:center"><button class="btn primary lg" onclick="exitWizard('${W.id}')">View in migrations</button><button class="btn lg" onclick="startWizard()">Submit another</button></div></div>`;
+}
+$("themeBtn").onclick=()=>{const d=document.documentElement,dark=d.dataset.theme?d.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;d.dataset.theme=dark?"light":"dark"};
+renderSeg();renderTable();renderMetrics();
+</script>
+</body>
+</html>
